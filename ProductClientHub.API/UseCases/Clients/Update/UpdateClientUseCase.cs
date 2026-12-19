@@ -1,4 +1,4 @@
-﻿using ProductClientHub.API.Infrastructure;
+using ProductClientHub.API.Infrastructure;
 using ProductClientHub.API.UseCases.Clients.SharedValidator;
 using ProductClientHub.Communication.Requests;
 using ProductClientHub.Exceptions.ExceptionsBase;
@@ -7,15 +7,20 @@ namespace ProductClientHub.API.UseCases.Clients.Update;
 
 public class UpdateClientUseCase
 {
-    public void Execute( Guid clientId, RequestClientJson request)
+    private readonly ProductClientHubDbContext _dbContext;
+
+    public UpdateClientUseCase(ProductClientHubDbContext dbContext)
+    {
+        _dbContext = dbContext;
+    }
+
+    public void Execute(Guid clientId, RequestClientJson request)
     {
         Validate(request);
 
-        var dbContext = new ProductClientHubDbContext();
+        var entity = _dbContext.Clients.FirstOrDefault(client => clientId == client.Id);
 
-        var entity = dbContext.Clients.FirstOrDefault(client => clientId == client.Id);
-
-        if (entity == null)
+        if (entity is null)
         {
             throw new NotFoundException("Cliente não encontrado.");
         }
@@ -23,12 +28,11 @@ public class UpdateClientUseCase
         entity.Name = request.Name;
         entity.Email = request.Email;
 
-        dbContext.Clients.Update(entity);
-        dbContext.SaveChanges();
-
+        _dbContext.Clients.Update(entity);
+        _dbContext.SaveChanges();
     }
-    
-    private void Validate(RequestClientJson request)
+
+    private static void Validate(RequestClientJson request)
     {
         var validator = new RequestClientValidator();
 

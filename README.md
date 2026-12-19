@@ -2,7 +2,7 @@
 
 API REST em **C# e .NET 8** para cadastro e gestão de clientes e seus produtos vinculados.
 
-Este projeto nasceu nos meus estudos de C#/.NET com foco em organizar o código além do básico de controller + banco: em vez de misturar regra de negócio, validação e tratamento de erro no mesmo arquivo, dividi a solução em projetos separados, usando o padrão **UseCases**, validação com **FluentValidation** e um filtro global de exceções.
+Este projeto nasceu nos meus estudos de C#/.NET com foco em organizar o código além do básico de controller + banco: em vez de misturar regra de negócio, validação e tratamento de erro no mesmo arquivo, dividi a solução em projetos separados, usando o padrão **UseCases**, injeção de dependência nativa, validação com **FluentValidation** e um filtro global de exceções.
 
 ## Tecnologias
 
@@ -19,16 +19,11 @@ Pré-requisito: SDK do .NET 8 instalado.
 ```bash
 git clone https://github.com/maspoxajoao/ProductClientHub.git
 cd ProductClientHub
-```
-
-> **Atenção antes de rodar:** em `ProductClientHub.API/Infrastructure/ProductClientHubDbContext.cs`, o caminho do arquivo SQLite (`Data Source=...`) ainda aponta para um diretório local do meu ambiente de desenvolvimento. Ajuste esse caminho para um arquivo `.db` válido na sua máquina antes de subir a API.
-
-Depois de ajustar o caminho do SQLite:
-
-```bash
 dotnet restore
 dotnet run --project ProductClientHub.API
 ```
+
+A string de conexão do SQLite fica configurada em `ProductClientHub.API/appsettings.json` (`ConnectionStrings:DefaultConnection`), e o arquivo local `ProductClientHubDB.db` com as tabelas é criado automaticamente na primeira execução (`EnsureCreated`).
 
 Em ambiente de desenvolvimento, a documentação interativa fica disponível no **Swagger** (`/swagger`).
 
@@ -96,7 +91,8 @@ ProductClientHub/
 │   ├── Filters/               # ExceptionFilter global
 │   ├── Infrastructure/        # ProductClientHubDbContext (EF Core + SQLite)
 │   ├── UseCases/              # Regras de negócio separadas por ação (Clients e Products)
-│   └── Program.cs
+│   ├── appsettings.json       # ConnectionStrings e logging
+│   └── Program.cs             # Registro de DI (DbContext, UseCases) e pipeline HTTP
 ├── ProductClientHub.Communication/
 │   ├── Requests/              # DTOs de entrada (RequestClientJson, RequestProductJson)
 │   └── Responses/             # DTOs de saída e payload padronizado de erros
@@ -107,7 +103,7 @@ ProductClientHub/
 ## O que aprendi construindo este projeto
 
 - **Separar projetos na Solution (`.sln`):** deixar contratos de entrada/saída (`Communication`) e exceções (`Exceptions`) desacoplados da camada da API facilita manter o código organizado conforme cresce.
-- **Padrão UseCases:** em vez de serviços gigantes com dezenas de métodos, cada ação (`Register`, `Update`, `GetById`, `Delete`) fica isolada com sua própria validação.
+- **Padrão UseCases com Injeção de Dependência:** cada ação (`Register`, `Update`, `GetById`, `Delete`) fica isolada com sua própria validação e recebe o `DbContext` pelo container de DI do ASP.NET Core.
 - **Filtro global de exceções:** centralizar o tratamento no `ExceptionFilter` tirou a necessidade de repetir `try/catch` em todos os endpoints.
 
 ## Limitações conhecidas e próximos passos
@@ -115,11 +111,11 @@ ProductClientHub/
 - [x] Separação em 3 projetos (`API`, `Communication`, `Exceptions`)
 - [x] Validação com FluentValidation e tratamento global via `ExceptionFilter`
 - [x] Relacionamento 1:N entre `Client` e `Product` com EF Core
-- [ ] Mover a connection string do SQLite de `ProductClientHubDbContext.cs` para `appsettings.json` (e evoluir para PostgreSQL com Docker)
-- [ ] Configurar Injeção de Dependência (`AddDbContext` e `UseCases`) no `Program.cs` em vez de instanciar com `new`
-- [ ] Adicionar migrations do Entity Framework Core
+- [x] Connection string do SQLite configurada em `appsettings.json` (`DefaultConnection`) com criação automática na inicialização
+- [x] Injeção de Dependência (`AddDbContext` e `UseCases`) configurada no `Program.cs`
+- [x] Correção de `[ApiController]` em `ProductController`, anotações `404` no Swagger em `ClientsController` e remoção da redeclaração de `Id` em `Product.cs`
+- [ ] Evoluir persistência para PostgreSQL com Docker Compose e migrations do EF Core
 - [ ] Escrever testes automatizados (unitários e de integração)
-- [ ] Ajustar detalhes pendentes: adicionar `[ApiController]` em `ProductController`, corrigir anotações de `404` no Swagger em `ClientsController` e remover a redeclaração de `Id` em `Product.cs`
 
 ## Autor
 

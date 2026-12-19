@@ -1,50 +1,52 @@
-﻿using ProductClientHub.API.Entities;
+using ProductClientHub.API.Entities;
 using ProductClientHub.API.Infrastructure;
 using ProductClientHub.API.UseCases.Clients.SharedValidator;
 using ProductClientHub.Communication.Requests;
 using ProductClientHub.Communication.Responses;
 using ProductClientHub.Exceptions.ExceptionsBase;
 
-namespace ProductClientHub.API.UseCases.Clients.Register
+namespace ProductClientHub.API.UseCases.Clients.Register;
+
+public class RegisterClientUseCase
 {
-    public class RegisterClientUseCase
+    private readonly ProductClientHubDbContext _dbContext;
+
+    public RegisterClientUseCase(ProductClientHubDbContext dbContext)
     {
-        public ResponseShortClientJson Execute(RequestClientJson request)
+        _dbContext = dbContext;
+    }
+
+    public ResponseShortClientJson Execute(RequestClientJson request)
+    {
+        Validate(request);
+
+        var entity = new Client
         {
-            Validate(request);
+            Name = request.Name,
+            Email = request.Email,
+        };
 
-            var dbContext = new ProductClientHubDbContext();
+        _dbContext.Clients.Add(entity);
+        _dbContext.SaveChanges();
 
-            var entity = new Client
-            {
-                Name = request.Name,
-                Email = request.Email,
-            };
-
-            dbContext.Clients.Add(entity);
-
-            dbContext.SaveChanges();
-
-            return new ResponseShortClientJson
-            {
-                Id = entity.Id,
-                Name = entity.Name,
-            };
-        }
-
-        private void Validate(RequestClientJson request)
+        return new ResponseShortClientJson
         {
-            var validator = new RequestClientValidator();
+            Id = entity.Id,
+            Name = entity.Name,
+        };
+    }
 
-            var result = validator.Validate(request);
+    private static void Validate(RequestClientJson request)
+    {
+        var validator = new RequestClientValidator();
 
-            if (result.IsValid == false)
-            {
-                var erros = result.Errors.Select(failure => failure.ErrorMessage).ToList();
+        var result = validator.Validate(request);
 
-                throw new ErrorOnValidadeteException(erros);
-            }
+        if (result.IsValid == false)
+        {
+            var errors = result.Errors.Select(failure => failure.ErrorMessage).ToList();
 
+            throw new ErrorOnValidadeteException(errors);
         }
     }
 }
